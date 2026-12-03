@@ -1,20 +1,66 @@
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, Platform, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useFonts, Anton_400Regular } from '@expo-google-fonts/anton';
+import {
+  BeVietnamPro_500Medium, BeVietnamPro_800ExtraBold, BeVietnamPro_900Black,
+} from '@expo-google-fonts/be-vietnam-pro';
+import Onboarding from './src/Onboarding';
+import Judgement from './src/Judgement';
+import { Answer, Log, Profile, dateKey, judge, loadAll, saveLog, saveProfile } from './src/logic';
+import { C } from './src/theme';
+import { demoState } from './src/demo';
 
 export default function App() {
+  const [fontsLoaded] = useFonts({
+    Anton_400Regular, BeVietnamPro_500Medium, BeVietnamPro_800ExtraBold, BeVietnamPro_900Black,
+  });
+  const [ready, setReady] = useState(false);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [log, setLog] = useState<Log>({});
+  const [now, setNow] = useState(new Date());
+
+  useEffect(() => {
+    const demo = __DEV__ && Platform.OS === 'web' ? demoState() : null;
+    if (demo) {
+      setProfile(demo.profile); setLog(demo.log); setReady(true);
+      return;
+    }
+    loadAll().then(({ profile, log }) => { setProfile(profile); setLog(log); setReady(true); });
+  }, []);
+
+  // Qua ngày mới hoặc mở lại app → phán xử lại
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && setNow(new Date()));
+    const t = setInterval(() => {
+      const n = new Date();
+      if (dateKey(n) !== dateKey(now)) setNow(n);
+    }, 30_000);
+    return () => { sub.remove(); clearInterval(t); };
+  }, [now]);
+
+  const onSign = useCallback((p: Profile) => { setProfile(p); saveProfile(p); }, []);
+  const onAnswer = useCallback((a: Answer) => {
+    setLog((cur) => {
+      const k = dateKey(new Date());
+      if (cur[k]) return cur; // một ngày trả lời một lần, không cãi
+      const next = { ...cur, [k]: a };
+      saveLog(next);
+      return next;
+    });
+  }, []);
+
+  if (!fontsLoaded || !ready) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaProvider>
+      <StatusBar style="light" />
+      <View style={{ flex: 1, backgroundColor: C.bg }}>
+        {profile
+          ? <Judgement profile={profile} verdict={judge(profile, log, now)} onAnswer={onAnswer} />
+          : <Onboarding onDone={onSign} />}
+      </View>
+    </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
