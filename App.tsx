@@ -11,6 +11,7 @@ import Judgement from './src/Judgement';
 import { Answer, Log, Profile, dateKey, judge, loadAll, saveLog, saveProfile } from './src/logic';
 import { C } from './src/theme';
 import { demoState } from './src/demo';
+import { rescheduleAll } from './src/notifications';
 
 export default function App() {
   const [fontsLoaded] = useFonts({
@@ -39,6 +40,12 @@ export default function App() {
     }, 30_000);
     return () => { sub.remove(); clearInterval(t); };
   }, [now]);
+
+  // Hẹn lại thông báo mỗi khi hồ sơ, câu trả lời hoặc ngày thay đổi
+  useEffect(() => {
+    if (!profile || Platform.OS === 'web') return;
+    rescheduleAll(profile, log).catch(() => {});
+  }, [profile, log, now]);
 
   const onSign = useCallback((p: Profile) => { setProfile(p); saveProfile(p); }, []);
   const onAnswer = useCallback((a: Answer) => {

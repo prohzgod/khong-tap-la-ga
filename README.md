@@ -35,6 +35,14 @@ Xem trước từng cấp độ trên web (chỉ khi dev): `npx expo start --web
 - Số ngày làm gà = số ngày lịch tính từ buổi bỏ đầu tiên sau lần CÓ gần nhất.
   Ngưỡng nằm ở `LEVEL_1_DAYS` / `LEVEL_2_DAYS` trong `src/logic.ts`.
 
+## Thông báo
+
+Thông báo cục bộ (`expo-notifications`), không cần server. Vào ngày tập:
+- **7:00**: réo đi tập. **20:00**: réo tiếp nếu chưa trả lời. Trả lời rồi thì thông báo tối tự bị gỡ.
+- Nội dung gắt dần theo cấp độ (cấp 2: "XÓA APP ĐI LOSER!").
+- App hẹn sẵn 14 ngày tới, hẹn lại mỗi lần mở app. Giờ nhắc nằm ở `MORNING_HOUR` / `EVENING_HOUR` trong `src/notifications.ts`.
+- Giờ báo có thể lệch vài phút (Android gom báo thức để tiết kiệm pin).
+
 ## Cấu trúc
 
 ```
@@ -42,6 +50,7 @@ App.tsx              load font + dữ liệu, chọn màn hình
 src/logic.ts         lưu trữ (AsyncStorage) + luật phán xử
 src/Onboarding.tsx   màn giao kèo
 src/Judgement.tsx    câu hỏi / kết quả / cấp 2
+src/notifications.ts hẹn thông báo
 src/theme.ts         màu + font (Anton, Be Vietnam Pro)
 src/demo.ts          dữ liệu giả để xem trước trên web
 ```
