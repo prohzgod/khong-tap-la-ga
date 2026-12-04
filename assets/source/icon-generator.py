@@ -1,59 +1,48 @@
-# Sinh các SVG từ một bản vẽ gà duy nhất
-import sys
-def head(scale=1.0, tx=0, ty=0, mono=None):
-    """mono=None: màu đầy đủ; mono='#fff': hình bóng một màu (khoét mắt/miệng trong suốt)"""
-    def c(col): return mono if mono else col
-    g = []
-    g.append(f'<g transform="translate({tx} {ty}) translate(512 512) scale({scale}) translate(-512 -512)">')
+# Gà nhìn nghiêng (quay trái), phẳng, đơn giản
+def chick(scale=1.0, tx=0, ty=0, mono=None, brow=True):
+    c = (lambda col: mono) if mono else (lambda col: col)
+    g = [f'<g transform="translate({tx} {ty}) translate(512 512) scale({scale}) translate(-512 -512)">']
+    EYE = '<circle cx="455" cy="500" r="34" fill="{f}"/>'
+    BROW = '<path d="M390 430 L530 465 L522 495 L382 462 Z" fill="{f}"/>'
     if mono:
-        g.append('<mask id="m"><rect x="0" y="0" width="1024" height="1024" fill="#fff"/>'
-                 # mắt + lông mày + miệng khoét rỗng
-                 '<path d="M352 470 L470 520 L462 548 L340 500 Z" fill="#000"/>'
-                 '<path d="M672 470 L554 520 L562 548 L684 500 Z" fill="#000"/>'
-                 '<circle cx="420" cy="572" r="30" fill="#000"/><circle cx="604" cy="572" r="30" fill="#000"/>'
-                 '<rect x="250" y="388" width="524" height="20" fill="#000"/>'
-                 '<path d="M444 630 L580 630 L512 702 Z" fill="#000"/>'
-                 '</mask><g mask="url(#m)">')
+        g.append('<mask id="m"><rect width="1024" height="1024" fill="#fff"/>'
+                 + EYE.format(f='#000') + (BROW.format(f='#000') if brow else '')
+                 + '<path d="M300 590 L372 590" stroke="#000" stroke-width="14"/>'   # khe mỏ
+                 + '</mask><g mask="url(#m)">')
     # mào
-    g.append(f'<path d="M400 300 C380 220 450 190 480 250 C480 170 560 160 565 245 C590 180 670 200 640 290 Z" fill="{c("#B30000")}"/>')
-    # đầu
-    g.append(f'<path d="M512 280 C690 280 770 400 770 560 C770 720 660 800 512 800 C364 800 254 720 254 560 C254 400 334 280 512 280 Z" fill="{c("#F2EDE4")}"/>')
-    # băng đô
-    g.append(f'<path d="M262 410 C400 370 624 370 762 410 L766 470 C624 432 400 432 258 470 Z" fill="{c("#FF1A1A")}"/>')
+    g.append(f'<path d="M470 330 C440 250 520 215 545 285 C550 205 640 200 640 280 C670 215 750 240 720 320 C700 360 500 370 470 330 Z" fill="{c("#E01515")}"/>')
+    # đầu + cổ (cổ chạy ra mép dưới phải)
+    g.append(f'<path d="M600 300 C770 305 870 430 870 590 C870 700 900 820 980 1000 L1120 2200 L540 2200 L540 1000 C530 860 440 790 395 700 C360 640 350 600 352 560 C352 410 460 298 600 300 Z" fill="{c("#F2EDE4")}"/>')
     if not mono:
-        g.append('<path d="M262 410 C400 370 624 370 762 410 L763 424 C624 386 400 386 261 424 Z" fill="#FF6B4A"/>')
-    # đuôi băng đô bay
-    g.append(f'<path d="M752 420 C820 380 880 400 930 350 C915 420 860 450 790 455 Z" fill="{c("#FF1A1A")}"/>')
-    g.append(f'<path d="M756 450 C830 470 880 520 940 510 C900 560 830 545 770 480 Z" fill="{c("#C40000")}"/>')
+        # bóng nhẹ phía sau gáy
+        g.append('<path d="M770 350 C845 420 872 510 870 600 C868 710 900 820 980 1000 L1120 2200 L960 2200 L860 1000 C800 860 800 760 825 640 C840 540 815 430 770 350 Z" fill="#D9D2C6"/>')
+    # mỏ
+    g.append(f'<path d="M372 520 L372 660 L240 592 Z" fill="{c("#FFC23D")}"/>')
     if not mono:
-        # lông mày giận
-        g.append('<path d="M352 470 L470 520 L462 548 L340 500 Z" fill="#070707"/>')
-        g.append('<path d="M672 470 L554 520 L562 548 L684 500 Z" fill="#070707"/>')
-        # mắt
-        g.append('<circle cx="420" cy="572" r="30" fill="#070707"/><circle cx="604" cy="572" r="30" fill="#070707"/>')
-        g.append('<circle cx="430" cy="562" r="9" fill="#fff"/><circle cx="614" cy="562" r="9" fill="#fff"/>')
-    # mỏ há (đang quát)
-    g.append(f'<path d="M424 608 L600 608 L512 684 Z" fill="{c("#FFC23D")}"/>')
-    if not mono:
-        g.append('<path d="M444 630 L580 630 L512 702 Z" fill="#3A0000"/>')
-    g.append(f'<path d="M460 662 L564 662 L512 742 Z" fill="{c("#FF5A1F")}"/>')
+        g.append('<path d="M372 592 L372 660 L240 592 Z" fill="#F29A1F"/>')
     # yếm
-    g.append(f'<path d="M500 728 C470 760 480 812 512 812 C544 812 554 760 524 728 Z" fill="{c("#FF1A1A")}"/>')
+    g.append(f'<path d="M380 650 C340 680 345 770 395 775 C440 778 450 700 420 655 Z" fill="{c("#E01515")}"/>')
+    if not mono:
+        g.append(EYE.format(f='#070707') + '<circle cx="466" cy="489" r="10" fill="#fff"/>')
+        if brow: g.append(BROW.format(f='#070707'))
     if mono: g.append('</g>')
     g.append('</g>')
     return ''.join(g)
 
-BG = ('<defs><radialGradient id="glow" cx="50%" cy="55%" r="55%">'
+BG = ('<defs><radialGradient id="glow" cx="50%" cy="50%" r="60%">'
       '<stop offset="0" stop-color="#5A0000"/><stop offset="0.6" stop-color="#1A0202"/><stop offset="1" stop-color="#070707"/>'
       '</radialGradient></defs><rect width="1024" height="1024" fill="url(#glow)"/>')
-svg = lambda body: f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">{body}</svg>'
+svg = lambda body, clip=False: (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">'
+        + ('<clipPath id="cp"><rect width="1024" height="1024"/></clipPath><g clip-path="url(#cp)">' if clip else '<g>') + body + '</g></svg>')
 
+import sys
+brow = '--nobrow' not in sys.argv
 files = {
-  'icon.svg':          svg(BG + head(1.12, -26, 6)),
-  'fg.svg':            svg(head(0.66, -16, 8)),        # adaptive: nằm gọn trong vùng an toàn 66%
-  'bg.svg':            svg(BG),
-  'mono.svg':          svg(head(0.66, -16, 8, mono='#fff')),
-  'notif.svg':         svg(head(1.12, -26, 0, mono='#fff')),
-  'splash.svg':        svg(head(0.9, -20, 0)),
+  'icon.svg':   svg(BG + chick(1.0, -10, 40, brow=brow), True),
+  'fg.svg':     svg(chick(0.6, 0, 20, brow=brow), True),
+  'bg.svg':     svg(BG),
+  'mono.svg':   svg(chick(0.6, 0, 20, mono='#fff', brow=brow), True),
+  'notif.svg':  svg(chick(1.0, 40, 40, mono='#fff', brow=brow), True),
+  'splash.svg': svg(chick(0.8, 0, 0, brow=brow), True),
 }
 for k, v in files.items(): open(k, 'w').write(v)
