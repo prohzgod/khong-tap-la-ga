@@ -7,11 +7,38 @@ export type Profile = {
   age: number;
   heightCm: number;
   weightKg: number;
-  /** 0 = Chủ nhật, 1 = Thứ 2 ... 6 = Thứ 7 */
+  /** Lịch mới nhất (kể cả lịch hẹn áp dụng từ ngày mai). 0 = Chủ nhật, 1 = Thứ 2 ... 6 = Thứ 7 */
   days: number[];
   /** Ngày ký giao kèo, YYYY-MM-DD */
   startDate: string;
+  /**
+   * Lịch sử đổi lịch: mỗi mục có hiệu lực từ ngày `from`.
+   * Nhờ vậy đổi lịch không xóa được những buổi đã bỏ trong quá khứ.
+   * Hồ sơ cũ chưa có trường này → coi như [{ from: startDate, days }].
+   */
+  schedule?: { from: string; days: number[] }[];
 };
+
+/** Lịch tập có hiệu lực vào ngày d */
+export function daysOn(p: Profile, d: Date): number[] {
+  if (!p.schedule?.length) return p.days;
+  const k = dateKey(d);
+  let cur = p.schedule[0].days;
+  for (const e of p.schedule) if (e.from <= k) cur = e.days;
+  return cur;
+}
+
+/** Đổi lịch: áp dụng từ NGÀY MAI. Hôm nay vẫn bị hỏi theo lịch cũ — không có chuyện đổi lịch để trốn. */
+export function withNewDays(p: Profile, days: number[], now = new Date()): Profile {
+  const tomorrow = dateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  const base = p.schedule?.length ? p.schedule : [{ from: p.startDate, days: p.days }];
+  const kept = base.filter((e) => e.from < tomorrow);
+  return { ...p, days: [...days].sort(), schedule: [...kept, { from: tomorrow, days: [...days].sort() }] };
+}
+
+export function sameDays(a: number[], b: number[]) {
+  return a.length === b.length && [...a].sort().join() === [...b].sort().join();
+}
 
 export type Log = Record<string, Answer>;
 
@@ -80,7 +107,7 @@ export type Verdict = {
 export function judge(profile: Profile, log: Log, now = new Date()): Verdict {
   const todayKey = dateKey(now);
   const start = parseKey(profile.startDate);
-  const isTraining = (d: Date) => profile.days.includes(d.getDay());
+  const isTraining = (d: Date) => daysOn(profile, d).includes(d.getDay());
 
   type Entry = { date: Date; status: Answer };
   const past: Entry[] = []; // các ngày tập đã có kết quả, không gồm hôm nay nếu chưa trả lời

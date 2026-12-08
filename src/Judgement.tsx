@@ -5,13 +5,18 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F } from './theme';
 import { Answer, DAY_NAMES, Profile, Verdict, bmi, parseKey } from './logic';
+import Schedule, { daysShort } from './Schedule';
 
 const ND = Platform.OS !== 'web';
 
-type Props = { profile: Profile; verdict: Verdict; onAnswer: (a: Answer) => void };
+type Props = {
+  profile: Profile; verdict: Verdict; onAnswer: (a: Answer) => void;
+  onChangeDays: (days: number[]) => void; initialSettingsOpen?: boolean;
+};
 
-export default function Judgement({ profile, verdict, onAnswer }: Props) {
+export default function Judgement({ profile, verdict, onAnswer, onChangeDays, initialSettingsOpen }: Props) {
   const insets = useSafeAreaInsets();
+  const [settings, setSettings] = useState(!!initialSettingsOpen);
   const v = verdict;
 
   let body: React.ReactNode;
@@ -28,16 +33,29 @@ export default function Judgement({ profile, verdict, onAnswer }: Props) {
     <View style={[s.screen, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 14 }]}>
       {hell && <BloodPulse />}
       <View style={s.header}>
-        <Text style={[s.headerText, hell && { color: C.red }]}>
+        <Text numberOfLines={1} style={[s.headerText, hell && { color: C.red }]}>
           {DAY_NAMES[today.getDay()]} · {today.getDate()}/{today.getMonth() + 1}
         </Text>
-        <Text style={[s.headerText, { color: hell ? C.red : C.bone }]}>
-          {hell ? 'LOSER' : profile.name.toUpperCase()}
-        </Text>
+        {hell ? (
+          <Text style={[s.headerText, { color: C.red }]}>LOSER</Text>
+        ) : (
+          // Cấp 2 thì hết đường, không có cài đặt gì nữa
+          <Pressable onPress={() => setSettings(true)} hitSlop={12} style={({ pressed }) => [s.chip, pressed && { borderColor: C.red }]}>
+            <Text style={s.chipText}>{daysShort(profile.days)}</Text>
+            <Text style={s.chipEdit}>SỬA</Text>
+          </Pressable>
+        )}
       </View>
       <View style={[s.rule, hell && { backgroundColor: C.red }]} />
 
       <View style={{ flex: 1 }}>{body}</View>
+
+      <Schedule
+        visible={settings && !hell}
+        profile={profile}
+        onClose={() => setSettings(false)}
+        onSave={(d) => { onChangeDays(d); setSettings(false); }}
+      />
 
       <View style={[s.rule, hell && { backgroundColor: C.blood }]} />
       <View style={s.stats}>
@@ -302,7 +320,13 @@ function useSlam() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg, paddingHorizontal: 22 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 12 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12 },
+  chip: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: C.line,
+    paddingHorizontal: 10, paddingVertical: 6, borderRadius: 3,
+  },
+  chipText: { fontFamily: F.bold, color: C.bone, fontSize: 11, letterSpacing: 1.5 },
+  chipEdit: { fontFamily: F.black, color: C.red, fontSize: 10, letterSpacing: 2 },
   headerText: { fontFamily: F.bold, color: C.dim, fontSize: 11, letterSpacing: 2.5 },
   rule: { height: 1, backgroundColor: C.line },
   center: { flex: 1, paddingVertical: 22 },

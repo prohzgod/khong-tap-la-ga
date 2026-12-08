@@ -8,7 +8,7 @@ import {
 } from '@expo-google-fonts/be-vietnam-pro';
 import Onboarding from './src/Onboarding';
 import Judgement from './src/Judgement';
-import { Answer, Log, Profile, dateKey, judge, loadAll, saveLog, saveProfile } from './src/logic';
+import { Answer, Log, Profile, dateKey, judge, loadAll, saveLog, saveProfile, withNewDays } from './src/logic';
 import { C } from './src/theme';
 import { demoState } from './src/demo';
 import { rescheduleAll } from './src/notifications';
@@ -48,6 +48,14 @@ export default function App() {
   }, [profile, log, now]);
 
   const onSign = useCallback((p: Profile) => { setProfile(p); saveProfile(p); }, []);
+  const onChangeDays = useCallback((days: number[]) => {
+    setProfile((cur) => {
+      if (!cur) return cur;
+      const next = withNewDays(cur, days);
+      saveProfile(next);
+      return next;
+    });
+  }, []);
   const onAnswer = useCallback((a: Answer) => {
     setLog((cur) => {
       const k = dateKey(new Date());
@@ -65,7 +73,13 @@ export default function App() {
       <StatusBar style="light" />
       <View style={{ flex: 1, backgroundColor: C.bg }}>
         {profile
-          ? <Judgement profile={profile} verdict={judge(profile, log, now)} onAnswer={onAnswer} />
+          ? <Judgement
+              profile={profile}
+              verdict={judge(profile, log, now)}
+              onAnswer={onAnswer}
+              onChangeDays={onChangeDays}
+              initialSettingsOpen={__DEV__ && Platform.OS === 'web' && typeof window !== 'undefined' && window.location.search.includes('settings')}
+            />
           : <Onboarding onDone={onSign} />}
       </View>
     </SafeAreaProvider>

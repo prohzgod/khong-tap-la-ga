@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { Level, Log, Profile, dateKey, judge } from './logic';
+import { Level, Log, Profile, dateKey, daysOn, judge } from './logic';
 
 /**
  * Thông báo cục bộ: máy tự hẹn giờ, không cần server.
@@ -76,7 +76,7 @@ export async function rescheduleAll(profile: Profile, log: Log): Promise<void> {
   const todayKey = dateKey(now);
   for (let i = 0; i < DAYS_AHEAD; i++) {
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
-    if (!profile.days.includes(day.getDay())) continue;
+    if (!daysOn(profile, day).includes(day.getDay())) continue;
     const k = dateKey(day);
     if (k === todayKey && log[k]) continue; // hôm nay trả lời rồi, tha
 
